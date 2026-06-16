@@ -44,9 +44,19 @@ const mockupCardTitle = document.getElementById('mockup-card-title');
 const btnCopyTweet = document.getElementById('btn-copy-tweet');
 const btnPublishTweet = document.getElementById('btn-publish-tweet');
 const presetButtons = document.querySelectorAll('.btn-preset');
+const btnTheme = document.getElementById('btn-theme');
+const themeIndicator = document.querySelector('.theme-indicator');
 
 // --- INIT APP ---
 document.addEventListener('DOMContentLoaded', () => {
+    // Load saved theme
+    const savedTheme = localStorage.getItem('theme');
+    if (savedTheme === 'light') {
+        document.body.classList.add('light-mode');
+        updateThemeUI(true);
+    } else {
+        updateThemeUI(false);
+    }
     setupEventListeners();
     fetchFeedData();
 });
@@ -57,6 +67,12 @@ function setupEventListeners() {
     btnRefresh.addEventListener('click', fetchFeedData);
     btnRetry.addEventListener('click', fetchFeedData);
     btnExport.addEventListener('click', exportToCSV);
+    
+    // Theme toggle
+    btnTheme.addEventListener('click', toggleTheme);
+    if (themeIndicator) {
+        themeIndicator.addEventListener('click', toggleTheme);
+    }
     
     // Live Search
     searchInput.addEventListener('input', handleSearch);
@@ -544,4 +560,32 @@ function exportToCSV() {
     document.body.removeChild(link);
     
     showToast('success', `Exported ${filteredUpdates.length} updates to CSV!`);
+}
+
+// --- THEME SWITCHER ---
+function toggleTheme() {
+    document.body.classList.toggle('light-mode');
+    const isLight = document.body.classList.contains('light-mode');
+    
+    // Save theme preference
+    localStorage.setItem('theme', isLight ? 'light' : 'dark');
+    
+    updateThemeUI(isLight);
+    showToast('info', `${isLight ? 'Light' : 'Dark'} mode activated!`);
+}
+
+function updateThemeUI(isLight) {
+    const themeIcon = btnTheme.querySelector('i');
+    const themeText = btnTheme.querySelector('span');
+    const sidebarIcon = themeIndicator ? themeIndicator.querySelector('i') : null;
+    
+    if (isLight) {
+        if (themeIcon) themeIcon.className = 'fa-solid fa-sun';
+        if (themeText) themeText.textContent = 'Light Mode';
+        if (sidebarIcon) sidebarIcon.className = 'fa-solid fa-sun';
+    } else {
+        if (themeIcon) themeIcon.className = 'fa-solid fa-moon';
+        if (themeText) themeText.textContent = 'Dark Mode';
+        if (sidebarIcon) sidebarIcon.className = 'fa-solid fa-moon';
+    }
 }
