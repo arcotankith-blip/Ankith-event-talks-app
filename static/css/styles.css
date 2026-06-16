@@ -1450,3 +1450,31 @@ body.light-mode .header-title-area h1 {
     -webkit-background-clip: text;
     -webkit-text-fill-color: transparent;
 }
+
+/* --- READ / UNREAD STATUS INDICATORS --- */
+.timeline-card.read {
+    opacity: 0.65;
+    transition: opacity var(--transition-normal);
+}
+
+.timeline-card.read:hover {
+    opacity: 0.95;
+}
+
+.read-status-badge {
+    font-size: 11px;
+    color: var(--text-muted);
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    margin-right: 8px;
+    font-weight: 550;
+}
+
+.read-status-badge i {
+    color: var(--cat-feature-icon); /* Green checkmark */
+}
+
+body.light-mode .read-status-badge {
+    color: var(--text-secondary);
+}

@@ -4,6 +4,7 @@ let filteredUpdates = [];
 let selectedUpdate = null;
 let currentFilter = 'all';
 let currentTemplate = 'professional';
+let readUpdates = new Set();
 
 // --- CONSTANTS ---
 const TWITTER_CHAR_LIMIT = 280;
@@ -57,6 +58,17 @@ document.addEventListener('DOMContentLoaded', () => {
     } else {
         updateThemeUI(false);
     }
+    
+    // Load saved read updates
+    const savedRead = localStorage.getItem('read_updates');
+    if (savedRead) {
+        try {
+            readUpdates = new Set(JSON.parse(savedRead));
+        } catch(e) {
+            readUpdates = new Set();
+        }
+    }
+    
     setupEventListeners();
     fetchFeedData();
 });
@@ -237,17 +249,21 @@ function renderTimeline() {
         // Append item cards under this date group
         dateGroups[date].forEach(update => {
             const isSelected = selectedUpdate && selectedUpdate.id === update.id;
+            const isRead = readUpdates.has(update.id);
             
             const cardEl = document.createElement('div');
             cardEl.className = 'timeline-item';
             cardEl.innerHTML = `
                 <div class="timeline-badge-node" style="border-color: var(--cat-${update.type.toLowerCase()}-icon)"></div>
-                <div class="timeline-card ${isSelected ? 'selected' : ''}" data-id="${update.id}">
+                <div class="timeline-card ${isSelected ? 'selected' : ''} ${isRead ? 'read' : ''}" data-id="${update.id}">
                     <div class="card-header-meta">
                         <span class="type-badge badge-${update.type.toLowerCase()}">
                             ${getBadgeIcon(update.type)} ${update.type}
                         </span>
-                        <div class="card-actions">
+                        <div class="card-actions" style="display: flex; align-items: center; gap: 8px;">
+                            <span class="read-status-badge" style="display: ${isRead ? 'inline-flex' : 'none'}" title="You have viewed this update">
+                                <i class="fa-solid fa-circle-check"></i> Seen
+                            </span>
                             <button class="btn-card-action copy-card-action" title="Copy to Clipboard">
                                 <i class="fa-solid fa-copy"></i>
                             </button>
@@ -306,11 +322,19 @@ function getBadgeIcon(type) {
 function selectUpdate(update) {
     selectedUpdate = update;
     
-    // Highlight Card
+    // Highlight Card and Mark as Read
+    if (!readUpdates.has(update.id)) {
+        readUpdates.add(update.id);
+        localStorage.setItem('read_updates', JSON.stringify([...readUpdates]));
+    }
+    
     document.querySelectorAll('.timeline-card').forEach(card => {
         card.classList.remove('selected');
         if (card.dataset.id === update.id) {
             card.classList.add('selected');
+            card.classList.add('read');
+            const seenBadge = card.querySelector('.read-status-badge');
+            if (seenBadge) seenBadge.style.display = 'inline-flex';
         }
     });
 
