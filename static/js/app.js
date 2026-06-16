@@ -12,6 +12,7 @@ const T_CO_URL_LENGTH = 23;
 // --- DOM ELEMENTS ---
 const btnRefresh = document.getElementById('btn-refresh');
 const btnRetry = document.getElementById('btn-retry');
+const btnExport = document.getElementById('btn-export');
 const syncStatus = document.getElementById('sync-status');
 const timelineContainer = document.getElementById('timeline-container');
 const feedLoader = document.getElementById('feed-loader');
@@ -55,6 +56,7 @@ function setupEventListeners() {
     // Refresh feed
     btnRefresh.addEventListener('click', fetchFeedData);
     btnRetry.addEventListener('click', fetchFeedData);
+    btnExport.addEventListener('click', exportToCSV);
     
     // Live Search
     searchInput.addEventListener('input', handleSearch);
@@ -230,6 +232,9 @@ function renderTimeline() {
                             ${getBadgeIcon(update.type)} ${update.type}
                         </span>
                         <div class="card-actions">
+                            <button class="btn-card-action copy-card-action" title="Copy to Clipboard">
+                                <i class="fa-solid fa-copy"></i>
+                            </button>
                             <button class="btn-card-action tweet-action" title="Compose Tweet">
                                 <i class="fa-brands fa-x-twitter"></i>
                             </button>
@@ -248,6 +253,15 @@ function renderTimeline() {
                 if (e.target.tagName.toLowerCase() === 'a') return;
                 
                 selectUpdate(update);
+            });
+
+            // Copy card text to clipboard click handler
+            const copyCardBtn = cardEl.querySelector('.copy-card-action');
+            copyCardBtn.addEventListener('click', (e) => {
+                e.stopPropagation(); // Prevent card selection triggering
+                navigator.clipboard.writeText(update.text)
+                    .then(() => showToast('success', 'Update copied to clipboard!'))
+                    .catch(() => showToast('error', 'Failed to copy.'));
             });
 
             // Specific Tweet button click handler
@@ -493,4 +507,41 @@ function showErrorState(msg) {
     feedError.style.display = 'flex';
     document.getElementById('error-message').textContent = msg;
     timelineContainer.innerHTML = '';
+}
+
+// --- EXPORT TO CSV ---
+function exportToCSV() {
+    if (filteredUpdates.length === 0) {
+        showToast('error', 'No updates to export.');
+        return;
+    }
+    
+    // CSV Headers: Date, Type, Update Text, Link
+    const headers = ['Date', 'Type', 'Update Text', 'Link'];
+    
+    const rows = filteredUpdates.map(upd => [
+        upd.date,
+        upd.type,
+        upd.text.replace(/"/g, '""'), // Escape double quotes
+        upd.link
+    ]);
+    
+    // Build CSV string
+    let csvContent = headers.map(h => `"${h}"`).join(',') + '\n';
+    rows.forEach(row => {
+        csvContent += row.map(cell => `"${cell}"`).join(',') + '\n';
+    });
+    
+    // Create download trigger
+    const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.setAttribute('href', url);
+    link.setAttribute('download', `bigquery_release_notes_${new Date().toISOString().split('T')[0]}.csv`);
+    link.style.visibility = 'hidden';
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    
+    showToast('success', `Exported ${filteredUpdates.length} updates to CSV!`);
 }
